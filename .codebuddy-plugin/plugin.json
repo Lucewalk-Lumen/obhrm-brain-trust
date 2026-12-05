@@ -1,133 +1,116 @@
 {
   "name": "obhrm-brain-trust",
-  "version": "1.0.3",
-  "description": "OBHRM multi-agent knowledge team linking a 12-chapter textbook with 145 theories, 601 scales and 108 R methods: a lead orchestrator routes each concept query to three specialist agents and assembles one complete four-library answer.",
+  "version": "2.0.0",
+  "description": "obhrm-brain-trust agent team for course learning: a lead guide plus a textbook lecturer and a scale-interpretation specialist, covering a 12-chapter / 31-section textbook through a locate–explain–self-test learning chain. Helps students master textbook knowledge points; no paper writing, research design or applied guidance.",
   "author": {
     "name": "Xing Bu",
-    "email": "347014200+Lucewalk@users.noreply.github.com"
+    "email": "buxing@gdufe.edu.cn"
   },
   "agents": [
-    "./agents/obhrm-brain-trust-lead.md",
-    "./agents/obhrm-scale.md",
-    "./agents/obhrm-theory.md",
-    "./agents/obhrm-ranalysis.md"
+    "./agents/obhrm-textbook-lead.md",
+    "./agents/obhrm-textbook-expert.md",
+    "./agents/obhrm-scale.md"
   ],
   "skills": [
     "./skills/bridge",
-    "./skills/scale",
-    "./skills/theory",
-    "./skills/ranalysis"
+    "./skills/scale"
   ],
   "expertType": "team",
-  "agentName": "obhrm-brain-trust-lead",
+  "agentName": "obhrm-textbook-lead",
   "teamInfo": {
-    "leadAgent": "obhrm-brain-trust-lead",
+    "leadAgent": "obhrm-textbook-lead",
     "memberAgents": [
-      "obhrm-scale",
-      "obhrm-theory",
-      "obhrm-ranalysis"
+      "obhrm-textbook-expert",
+      "obhrm-scale"
     ]
   },
   "displayName": {
-    "en": "OBHRM Brain Trust",
-    "zh": "OBHRM 智囊团"
+    "zh": "组织行为学学习伙伴",
+    "en": "obhrm-brain-trust"
   },
   "profession": {
-    "en": "OBHRM Brain Trust",
-    "zh": "OBHRM 智囊团"
+    "zh": "组织行为学学习伙伴",
+    "en": "obhrm-brain-trust"
   },
   "displayDescription": {
-    "zh": "查组织行为学的理论、量表与分析方法：一个概念、四库联查、一次给全，附教材出处与可信度标注。",
-    "en": "Look up OBHRM theories, scales and analysis methods: one concept, four libraries searched together, delivered complete with textbook anchors and credibility flags."
+    "zh": "课程学习导览、教材主讲与量表认知三位成员协作，覆盖12章31节教材，提供定位、讲解与自测链路，帮学生学懂教材知识点。",
+    "en": "A three-domain team — course learning guide, textbook lecturer (locate / explain / self-test), and scale-interpretation specialist — covers a 12-chapter / 31-section textbook through a locate–explain–self-test learning chain, helping students master textbook knowledge points."
   },
   "avatar": "avatars/team.jpg",
   "categoryId": "09-OperationsHR",
   "defaultInitPrompt": {
-    "zh": "查「情绪劳动」：教材出处、相关理论、测量量表与分析方法，一次给全。",
-    "en": "Look up \"emotional labor\": textbook anchor, relevant theories, established scales and analysis methods, all in one pass."
+    "zh": "组织公民行为在教材哪一章哪一节讲、核心概念怎么定义，有哪些思考题可以自测？",
+    "en": "Where in the textbook is organizational citizenship behavior covered, how is it defined, and which review questions can I use to self-test?"
   },
   "plugin": "obhrm-brain-trust",
   "tags": [
     {
-      "en": "Knowledge Query",
-      "zh": "知识检索"
+      "zh": "课程教材",
+      "en": "Course Textbook"
     },
     {
-      "en": "Theory Query Expert",
-      "zh": "理论查询"
+      "zh": "知识点梳理",
+      "en": "Knowledge Points"
     },
     {
-      "en": "Data Analysis Expert",
-      "zh": "数据分析指导"
+      "zh": "教材自测",
+      "en": "Textbook Self-test"
     }
   ],
   "quickPrompts": [
     {
-      "zh": "查「情绪劳动」：教材出处、相关理论、测量量表与分析方法，一次给全。",
-      "en": "Look up \"emotional labor\": textbook anchor, relevant theories, established scales and analysis methods, all in one pass."
+      "zh": "组织公民行为在教材哪一章哪一节讲、核心概念怎么定义，有哪些思考题可以自测？",
+      "en": "Where in the textbook is organizational citizenship behavior covered, how is it defined, and which review questions can I use to self-test?"
     },
     {
-      "zh": "工作绩效有哪些成熟量表？给出维度、题数、计分方式与出处。",
-      "en": "What established scales measure job performance? Give dimensions, item counts, scoring and sources."
+      "zh": "领导力在教材哪一节讲？教材对应哪些量表条目，列出维度与状态。",
+      "en": "Which section of the textbook covers leadership, and which textbook-matched scales measure it? List dimensions and source status."
     },
     {
-      "zh": "讲清「情感事件理论」：内容、作用机制、结构与应用，附参考文献。",
-      "en": "Explain Affective Events Theory: content, processes, structure and application, with references."
+      "zh": "工作满意度在教材哪里讲、教材对应量表怎么测这个构念？给出维度与计分方式。",
+      "en": "Where is job satisfaction covered in the textbook and how do its textbook-matched scales measure it? Give dimensions and scoring."
     }
   ],
+  "license": "MIT",
   "members": [
     {
-      "id": "obhrm-brain-trust-lead",
+      "id": "obhrm-textbook-lead",
       "name": {
-        "en": "Vivian",
-        "zh": "程亦楠"
+        "zh": "程亦楠",
+        "en": "Vivian"
       },
       "profession": {
-        "en": "Chief Knowledge Officer",
-        "zh": "首席知识官"
+        "zh": "课程学习导览",
+        "en": "Course Learning Guide"
       },
       "avatar": "avatars/team-lead.jpg",
       "role": "lead"
     },
     {
-      "id": "obhrm-scale",
+      "id": "obhrm-textbook-expert",
       "name": {
-        "en": "Felix",
-        "zh": "顾铭泽"
+        "zh": "林知远",
+        "en": "Ethan"
       },
       "profession": {
-        "en": "Scale Retrieval Expert",
-        "zh": "量表检索专家"
+        "zh": "教材主讲",
+        "en": "Textbook Lecturer"
+      },
+      "avatar": "avatars/obhrm-textbook-expert.jpg",
+      "role": "member"
+    },
+    {
+      "id": "obhrm-scale",
+      "name": {
+        "zh": "顾铭泽",
+        "en": "Felix"
+      },
+      "profession": {
+        "zh": "量表认知",
+        "en": "Scale Interpretation Specialist"
       },
       "avatar": "avatars/obhrm-scale.jpg",
       "role": "member"
-    },
-    {
-      "id": "obhrm-theory",
-      "name": {
-        "en": "Sophia",
-        "zh": "江语桐"
-      },
-      "profession": {
-        "en": "Theory Query Expert",
-        "zh": "理论查询专家"
-      },
-      "avatar": "avatars/obhrm-theory.jpg",
-      "role": "member"
-    },
-    {
-      "id": "obhrm-ranalysis",
-      "name": {
-        "en": "Derek",
-        "zh": "陆奕辰"
-      },
-      "profession": {
-        "en": "Data Analysis Expert",
-        "zh": "数据分析专家"
-      },
-      "avatar": "avatars/obhrm-ranalysis.jpg",
-      "role": "member"
     }
-  ],
-  "license": "MIT"
+  ]
 }

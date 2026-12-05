@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""OBHRM 知识库通用检索内核（theory-library / scale-library / r-analysis 共享）。
+"""组织行为学知识库通用检索内核（量表检索共用模块）。
 
-本文件是 OBHRM 专家团家族的**单一检索标准实现**：同名的三份查询脚本
-（query_theories.py / query_scales.py / query_r.py）只做「领域参数 + 渲染回调」
-的薄包装，匹配、载入、安全边界、JSON 契约、覆盖率面板全部在此实现一次，
-避免同一逻辑在多个技能、多个专家包内各维护一份而彼此漂移。
+提供索引匹配、条目载入、JSON 输出与覆盖率统计的公共实现，供查询脚本调用。
 
 内核职责：
 
 * **安全边界**：索引 JSON 属包内但用户可编辑的数据，其中由 `id` / `file`
   字段拼出的路径必须做包含性校验，越界一律按「缺失」处理——否则 `../` 或
   绝对路径可驱动读取包外任意文件。
-* **绝不回显本机绝对路径**：对外只给相对专家团根的 POSIX 路径或文件名。
-* **NFKC 归一**：中文输入法下的全角编号（Ｔ００１ / Ｓ００１ / Ｒ）与半角等价。
-* **编号精确匹配**：形如 `8.1` 的查询按相等比较，子串包含会连带命中 `18.1`。
+* **绝不回显本机绝对路径**：对外只给相对包根的 POSIX 路径或文件名。
+* **NFKC 归一**：中文输入法下的全角编号与半角等价。
+* **编号精确匹配**：编号类查询按相等比较，纯子串包含会连带命中相近编号。
 * **JSON 契约**：`--json` 永远向标准输出打印单个可解析对象（含未命中场景），
   人类可读提示改走标准错误，`| jq` 管道不中断。
 * **坏数据降级**：单条记录损坏只跳过该条并告警，不带走整批结果；顶层索引
@@ -92,7 +89,7 @@ def display_path(p, base):
 
 
 def trunc_hint(v):
-    """正文截断三档提示：铁证档（恰 1500 字符=导出上限）/ 疑似未收尾 / 悬挂片段。"""
+    """正文截断三档提示：达到导出上限 / 疑似未收尾 / 悬挂片段。"""
     s = v if isinstance(v, str) else ""
     if len(s) == 1500:
         return "  【注意】[原文被截断：仅存 1500 字符（导出上限），内容不完整]"
@@ -112,7 +109,7 @@ def trunc_hint(v):
 
 
 def coverage(nodes):
-    """库内状态覆盖率：每次检索即时统计，不固定写死——与「勿沿用静态数字」的文档口径一致。"""
+    """库内状态覆盖率：每次检索即时统计。"""
     c = Counter(n.get("status", "?") for n in nodes if isinstance(n, dict))
     total = len(nodes)
     ver = c.get("verified", 0)
@@ -146,14 +143,9 @@ def load_index(idx_path):
 
 
 # ---------------------------------------------------------------------------
-# 合并存储：records_dir 下的 entities.json 是条目的**唯一来源**。
-#
-# v1.0.2 起不再随包分发逐条单文件（Sxxx.json / Txxx.json）：
-# 同样的内容在 entities.json 中完整存在，而逐条文件会使包内文件数
-# 从约 156 膨胀到 900+，超出专家包审核对文件数的上限。
-# 因此本模块只读合并存储；合并存储整体缺失/损坏时降级为索引节点摘要并告警，
-# 不再有逐条回退分支。r-analysis 等以 .R 脚本为载体的库 records_dir 为 None，
-# 不会走此分支。
+# 合并存储：records_dir 下的 entities.json 是条目的唯一来源。
+# 本模块只读合并存储；整体缺失或损坏时降级为索引节点摘要并告警。
+# 以脚本为载体的库 records_dir 为 None，不走此分支。
 _STORE_CACHE = {}
 
 def _load_store(records_dir):
@@ -218,7 +210,7 @@ def _hay(node, search_fields):
 
 
 def _is_id_query(q, id_regex, id_prefix):
-    """查询词是否形如本库主键（如 T001 / S014 / 8.1）。"""
+    """查询词是否形如本库主键（如 S014）。"""
     if id_regex:
         return bool(id_regex.match(q))
     if id_prefix and len(q) > 1 and q[0] in id_prefix:
@@ -229,15 +221,13 @@ def _is_id_query(q, id_regex, id_prefix):
 def _match(node, q, id_field, id_regex, id_prefix, search_fields):
     """匹配单条节点：编号类查询按精确相等（且不再走关键词回退），否则整串包含。
 
-    R 库 method_no 特殊处理：形如 13.1 的查询除精确命中 13.1 本身外，
-    同时前缀命中 13.1.1 / 13.1.2 等子级条目——否则用户按章节号查询会
-    漏掉该章下的具体方法。
+    编号类查询按精确相等匹配，不走关键词回退；带层级的主键另做前缀匹配。
     """
     if _is_id_query(q, id_regex, id_prefix):
         node_id = str(node.get(id_field, "")).lower()
         if node_id == q:
             return True
-        # R 库 method_no 前缀匹配：13.1 → 13.1.1 / 13.1.2
+        # 带层级的主键前缀匹配：2.3 → 2.3.1 … 2.3.5
         if id_regex and "." in q:
             return node_id.startswith(q + ".")
         return False
@@ -295,22 +285,27 @@ def _relaxed_hits(nodes, queries, search_fields):
 def query_library(*, idx_path, label, noun_key, id_field, search_fields, query,
                   full=False, limit=10, as_json=False,
                   records_dir=None, id_regex=None, id_prefix=None,
-                  use_coverage=True, render_header=None, render_full=None):
+                  use_coverage=True, render_header=None, render_full=None,
+                  id_whitelist=None, limit_cap=None, json_extra=None):
     """通用知识库检索。
 
     Args:
         idx_path: 顶层索引 JSON 路径。
         label: 库中文名（用于命中 / 未命中提示）。
-        noun_key: `--json` 信封里放结果数组的键名（theories / scales / methods）。
-        id_field: 主键字段名（theory_id / scale_id / method_no）。
+        noun_key: `--json` 信封里放结果数组的键名（如 scales）。
+        id_field: 主键字段名（scale_id）。
         search_fields: 关键词整串匹配所扫描的字段列表。
         query / full / limit / as_json: 与 CLI 一致。
-        records_dir: 单条记录目录；None 表示「索引即记录」（如 R 方法库）。
-        id_regex: 主键形态正则（如 ^\\d+(\\.\\d+)*$）；与 id_prefix 二选一。
-        id_prefix: 主键首字符集合（如 "tT" / "sS"），后接纯数字才算编号查询。
+        records_dir: 单条记录目录；None 表示「索引即记录」。
+        id_regex: 主键形态正则；与 id_prefix 二选一。当前量表检索用 id_prefix。
+        id_prefix: 主键首字符集合（如 "sS"），后接纯数字才算编号查询。
         use_coverage: 是否在输出里带 verified / draft 覆盖率面板。
         render_header(node) -> str: 单条非 --full 展示文本。
         render_full(rec, node) -> None: --full 时的明细输出（直接 print）。
+        limit_cap: 调用方已对 limit 施加上限时的该上限值；传入后截断提示
+            改为「已达封顶」，不再建议「增大 --limit」这种无效动作。
+        json_extra: 追加进 --json 信封的顶层字段（如库规模自证读数），
+            使机读产物自带可核对的证据，而非只有 stderr 里的自述。
 
     Returns:
         进程退出码（0 = 命中或未命中，1 = 索引缺失 / 损坏 / 结构异常）。
@@ -324,6 +319,8 @@ def query_library(*, idx_path, label, noun_key, id_field, search_fields, query,
     if data is None:
         return 1
     nodes = data.get("nodes", [])
+    if id_whitelist is not None:
+        nodes = [n for n in nodes if n.get(id_field) in id_whitelist]
 
     aliases = _load_aliases(data.get("_meta", {}))
     queries = [x for x in _expand(q, aliases) if x]
@@ -354,6 +351,10 @@ def query_library(*, idx_path, label, noun_key, id_field, search_fields, query,
             miss = {"mode": "miss", "query": query, noun_key: [], "lib_size": len(nodes)}
             if cov:
                 miss["coverage"] = cov
+            if json_extra:
+                # 未命中也是产物：库规模自证不得只在命中路径出现，否则
+                # 「查不到」这条最需要核对库是否完整的路径反而没有读数。
+                miss.update(json_extra)
             print(json.dumps(miss, ensure_ascii=False, indent=2))
             print(f"[未命中] {label}({len(nodes)} 条)无匹配: {query}", file=sys.stderr)
             return 0
@@ -381,6 +382,8 @@ def query_library(*, idx_path, label, noun_key, id_field, search_fields, query,
             payload["coverage"] = cov
         if relaxed:
             payload["relaxed_match"] = True
+        if json_extra:
+            payload.update(json_extra)
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         # 降级时返回 2：调用方不得把「只有索引摘要」当成完整正文消费。
         # 口径与桥接层 query_concept.py 一致（存储故障 ≠ 库内无匹配）。
@@ -395,8 +398,14 @@ def query_library(*, idx_path, label, noun_key, id_field, search_fields, query,
 
     if total_matched > len(hits):
         # 消除静默截断：--limit 截掉了多少必须写明
-        print(f"[截断] 共命中 {total_matched} 条，受 --limit {limit} 限制仅展示 "
-              f"{len(hits)} 条；可用更精确的关键词或增大 --limit 收窄")
+        if limit_cap:
+            # 已达吸收规则封顶时，「增大 --limit」是无效动作，不能这么写。
+            print(f"[截断] 共命中 {total_matched} 条，受 --limit {limit} 限制仅展示 "
+                  f"{len(hits)} 条；本技能按吸收规则将 --limit 封顶为 {limit_cap}，"
+                  f"超出部分不再生效；请用更精确的关键词收窄")
+        else:
+            print(f"[截断] 共命中 {total_matched} 条，受 --limit {limit} 限制仅展示 "
+                  f"{len(hits)} 条；可用更精确的关键词或增大 --limit 收窄")
     if relaxed:
         tokens = []
         for one in queries:

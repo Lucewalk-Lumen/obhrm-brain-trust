@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "obhrm://scale-library/schema.json",
-  "title": "OBHRM 量表库 Schema",
+  "title": "OBHRM量表库 Schema",
   "description": "定义量表条目合并存储 knowledge/scales/entities.json 与量表索引 knowledge/_scale_index.json 的结构契约。合并存储为条目唯一来源：entities.json 是以 scale_id 为键的对象，每个键的值是一个符合 entry 子 schema 的量表条目。新增/修改量表条目须同时符合 entry 与 index 两个子 schema。",
   "$defs": {
     "scale_id": {
@@ -13,7 +13,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 200,
-      "description": "构念稳定键（变量名归一化 slug），用于与理论库 / R 库跨库串联；跨库构念索引以此为主键。"
+      "description": "构念稳定键（变量名归一化 slug），用于与教材概念词表串联；跨库构念索引以此为主键。"
     },
     "status": {
       "enum": [
@@ -21,11 +21,11 @@
         "draft",
         "deprecated"
       ],
-      "description": "条目生命周期状态。verified = 已核验可用于学术产出；draft 资料本身真实、可引用出结果，但输出须显著标记「来源未确证」，严禁编造；deprecated 保留但不再推荐。"
+      "description": "条目生命周期状态。verified = 已有当前版本原文及题项、维度、计分等核验记录；draft = 核验未完成或存在未解决差异，仅供定位待复核资料，不等于原始文献已确证，正式使用前须核对原文且输出须显著标记「来源未确证」；deprecated 保留但不再推荐。状态不证明第三方再分发许可。"
     },
     "bilingual": {
       "type": "object",
-      "description": "变量名中英对照。en 必填非空；zh 允许为空字符串——但全库 601 条实测 variable.zh 均为非空，字段留空属数据完整性缺口而非结构违例。",
+      "description": "变量名中英对照。en 必填非空；zh 允许为空字符串——但全库 633 条实测 variable.zh 均为非空，字段留空属数据完整性缺口而非结构违例。",
       "properties": {
         "en": {
           "type": "string",
@@ -116,7 +116,7 @@
         },
         "reverse": {
           "type": "boolean",
-          "description": "是否反向计分题。计分时必须尊重此标记，否则信度与效度结论错误。"
+          "description": "是否反向计分题。verified 条目按原文记录；网站派生的 draft 条目中 false 通常仅表示整理页未载明反向计分，不是原文已确认无需反向计分。draft 条目正式计分前必须回原文核验。"
         }
       },
       "required": [
@@ -161,7 +161,7 @@
         },
         "reference_used": {
           "type": "string",
-          "description": "条目文本的取用文献（作者, 年, 期刊，本库录入所据）。**不是量表的原始出处**——原始出处见 background。出处追溯必需，不得为空；正式引用须核对原始文献，不得直接引用本字段。",
+          "description": "条目文本的取用来源及关联文献（本库录入所据）。**不是量表的原始开发出处**——background 为背景简介，可能来自二次整理页，不是原始论文引文。出处追溯必需，不得为空；正式引用须核对开发或当前版本原始文献，不得以本字段或 background 代替。",
           "minLength": 1
         },
         "status": {

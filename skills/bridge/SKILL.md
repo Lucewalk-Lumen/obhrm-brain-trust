@@ -1,39 +1,40 @@
 ---
 name: obhrm-bridge
-version: 1.0.3
+version: 2.0.0
 author: Xing Bu
-description: OBHRM 智囊团（obhrm-brain-trust）— 概念桥接层（四库联动中枢）。以「中英双语概念词表」把教材章节、145 理论、601 量表、108 个 R 方法串联成一张网；输入任意组织行为学概念（如「情感」「领导力」），一次返回该概念的教材锚点与定义、理论依据、可用量表与可行的分析方法，供本科生、研究生与学者各取所需。四库各自独立编制，本层以概念为中介实现联动。
-description_zh: OBHRM 智囊团的四库联动中枢。输入任一组织行为学概念，一次返回教材锚点、理论依据、可用量表与可行的 R 分析方法。
-description_en: The four-library hub of the OBHRM expert team. Given any organizational-behavior concept, it returns the textbook anchor, supporting theories, usable scales, and applicable R analysis methods in one pass.
+description: 组织行为学学习伙伴（obhrm-brain-trust）— 概念桥接层（教材 + 量表双库联动中枢）。以「中英双语概念词表」把教材章节与 633 个量表按概念串联；输入任意组织行为学概念（如「情感」「领导力」），返回该概念的教材锚点与对应量表 ID 及其来源状态，只做条目定位，不给出量表选型或分析路径建议。
+description_zh: 组织行为学学习伙伴的教材 + 量表双库联动检索中枢。输入任一组织行为学概念，返回教材锚点与对应量表 ID 及来源状态，不替用户选型或设计研究。
+description_en: The textbook-and-scale lookup hub of obhrm-brain-trust. Given any organizational-behavior concept, it returns the textbook anchor and matching scale IDs with source status; it does not select measures or recommend an analysis path.
 ---
 
-> **跨技能引用约定**：本文档以逻辑名形式引用兄弟技能（如 `` `skill:obhrm-bridge` ``），各技能的实际目录与入口脚本即 `skills/` 下的同名目录；正文给出的脚本路径为该技能内部的相对路径。
+> 本文档以 `skill:<技能名>` 形式引用兄弟技能；脚本路径均为该技能内部的相对路径。
 
-# 概念桥接层（obhrm-bridge）— 四库联动中枢
+> **使用域（边界铁律）**：本技能在本包中由**主理人独占调用**于 Phase 0 路由，只取「教材锚点 + 量表 ID」。教材主讲成员只消费本技能内的教材资产文件（ch01.md…ch12.md、概念索引、章节索引），不调用检索脚本；量表认知成员凭主理人下发的 scale_id 用 `scale-library` 检索，不调用本技能。
 
-> 本 skill 是四库联动的**调度中枢**。量表、理论、R 方法三库各自独立，本层以概念为枢纽把它们串成可联动的知识网：**谈任何一个组织行为学概念，都能同时给出"教材怎么讲 / 理论怎么解释 / 量表怎么测 / 数据怎么验"四重视角。**
+# 概念桥接层（obhrm-bridge）— 教材 + 量表双库联动中枢
+
+> 本 skill 是教材与量表联动的**调度中枢**。教材与量表各自独立编制，本层以概念为枢纽把二者串成可联动的知识网：**谈任何一个组织行为学概念，都能同时给出"教材怎么讲 / 这个构念怎么测"两重视角。**
 
 ---
 
 ## 一、为什么需要桥接层
 
-教材、理论、量表、R 方法四路知识**各自独立编制**，构念标识体系并不统一——理论侧形如 `affective_events_theory`，量表侧形如 `emotional_exhaustion_scale`，两者无法按标识直接互相关联。
+教材与量表两路知识**各自独立编制**，构念标识体系并不统一——教材按章·节组织，量表侧形如 `emotional_exhaustion_scale`，两者无法按标识直接互相关联。
 
-因此本 skill 以**中英双语概念词表**作中介：用户输入一个概念词，先由词表映射到四库中的真实节点，再把教材章节、理论、量表、R 方法一次返回——这正是本 skill 的存在理由。
+因此本 skill 以**中英双语概念词表**作中介：用户输入一个概念词，先由词表映射到教材章节与量表库中的真实节点，再返回教材锚点与量表 ID——这正是本 skill 的存在理由。
 
 ## 二、资产规模与结构
 
-- **概念数**：109（内容域 93 + 方法域 16）；其中 88 个锚定教材 D1 的章节，方法域概念不设教材锚点
+- **概念数**：109；其中 98 个锚定数字教材版（12 章 31 节）章节，11 个教材未覆盖概念 chapter 置空
 - **目录**：
-  - `knowledge/_bridge.json` — 桥接索引（概念词表唯一来源）：概念（中英双语关键词）→ 教材章节 / 理论 / 量表 / R 方法，检索脚本读取此文件
-  - `kernel/library_query.py` — **三库共享检索内核**（theory-library / scale-library / r-analysis 三个检索入口脚本均复用此模块，承载匹配、安全边界、JSON 契约与覆盖率逻辑）
+  - `knowledge/_bridge.json` — 桥接索引（概念词表唯一来源）：概念（中英双语关键词）→ 教材章节 / 量表，检索脚本读取此文件
   - `scripts/query_concept.py` — 统一检索入口
-- **检索入口**：`scripts/query_concept.py`（纯标准库，零依赖，可从任意工作目录运行）
+- **检索入口**：`scripts/query_concept.py`（纯标准库，零第三方依赖）
 
 ```bash
 python3 scripts/query_concept.py "情感"                  # L1 概念桥接（推荐入口）
-python3 scripts/query_concept.py "情感" --full           # 展开：理论四段正文与文献 / 量表条目 / 脚本用法
-python3 scripts/query_concept.py "T033"                  # L2 ID 透传
+python3 scripts/query_concept.py "情感" --full           # 展开：量表维度与条目原文
+python3 scripts/query_concept.py "S015"                  # L2 量表 ID 透传
 python3 scripts/query_concept.py "领导力" --limit 5
 python3 scripts/query_concept.py "正念"                  # L3 未收录 → 全库回退检索
 python3 scripts/query_concept.py "情感" --json           # 输出 JSON（供程序消费）
@@ -43,44 +44,42 @@ python3 scripts/query_concept.py "情感" --json           # 输出 JSON（供�
 
 | 级别 | 触发条件 | 行为 |
 |------|----------|------|
-| **L1 概念桥接** | 输入命中概念词表 | 一次返回「教材章节 + 理论 + 量表 + R 方法」四库联动结果（首选路径） |
-| **L2 ID 透传** | 输入 `S001` / `T033` / `6.1` 等 ID | 直接定位单条记录，`--full` 读全文 |
-| **L3 全库回退** | 概念词表未收录 | 并行在理论/量表/R 三库做关键词检索，如实标注为回退结果 |
+| **L1 概念桥接** | 输入命中概念词表 | 返回「教材章节 + 对应量表 ID」双库联动结果（首选路径） |
+| **L2 ID 透传** | 输入 `S001` / `ch06` 等 ID | 直接定位量表条目或教材章节，`--full` 读全文 |
+| **L3 全库回退** | 概念词表未收录 | 在量表库做关键词检索，如实标注为回退结果 |
 
 ## 四、匹配规则
 
-> 本节描述的是**当前实现的实际口径**（经代码核对，非理想化描述）。改动检索逻辑时须同步更新本节。
+> 检索按下列规则匹配；库内命名与题目口径可能不一致的，以检索输出为准。
 
 - **中文**：关键词子串匹配 `name_zh` / `variable_zh`
 - **英文**：关键词子串匹配 `name_en` / `variable_en` / `construct_id`（**不做词首边界限定**；下划线视为普通字符，不与空格等价）
   - `affect` 命中 `affective`、`affect-based`，**同样会命中 `disaffect`**——若需精确区分，请用更完整的关键词（如 `disaffect`）或直接用 `construct_id`
   - `self determination`（空格）与 `self_determination`（下划线）**不等价**，须按实际写法输入
 - **量表库补充字段**：`query_scales.py` 的检索字段为 `scale_id / construct_id / variable_en / variable_zh / title`；桥接层 L3 全库回退采用**同一字段集**（含 `title`），两处口径一致
-- **R 方法**：先取 `r_stages` 指定方法族内标题命中者，不足再补该族代表脚本；方法域概念整族纳入但关键词命中者优先
 
-## 五、与四库的协同关系
+## 五、与双库的协同关系
 
 ```
                     ┌──────────────────────────┐
    用户概念词 ──────▶│  obhrm-bridge（本 skill） │
-   （如「情感」）     │   概念词表 → 四库映射     │
+   （如「情感」）     │   概念词表 → 双库映射     │
                     └────────────┬─────────────┘
-         ┌──────────────┬───────┴────────┬──────────────┐
-         ▼              ▼                ▼              ▼
- 教材（本 skill 内）  theory-library    scale-library   r-analysis
- skills/bridge/references/textbook/ch01.md…ch12.md  （145 理论）  （601 量表）  （108 R 脚本）
-   ch05 情绪与压力    T033 情感事件理论   S015 情感承诺     13.x ESM
-   【D1,§5.x】        T034 情感信息理论   S109 情绪耗竭     15.x 多层
+                 ┌───────────────┴──────────────┐
+                 ▼                              ▼
+          教材（本 skill 内）              scale-library
+   skills/bridge/references/textbook/        （633 量表）
+            ch01.md…ch12.md                 S015 情感承诺
+     ch06 压力与工作压力                    S109 情绪耗竭
+     【教材,第6章·2节】
 ```
 
 - **`skill:scale-library`** — 桥接层给出 scale_id 后，用 `query_scales.py <id> --full` 读维度与条目
-- **`skill:theory-library`** — 桥接层给出 theory_id 后，用 `query_theories.py <id> --full` 读四段正文与文献
-- **`skill:r-analysis`** — 桥接层给出 method_no 后，用 `query_r.py <no> --full` 读脚本门控与用法
-- **教材 `skills/bridge/references/textbook/ch01.md` … `ch12.md`** — 桥接层给出章节锚点后，读原文核对小节编号，标注【出处：D1,§X.Y】
+- **教材 `skills/bridge/references/textbook/ch01.md` … `ch12.md`** — 桥接层给出章节锚点后，读原文核对节号，标注【出处：教材,第X章·Y节】
 
 ## 六、注意事项
 
-- **词表为准**：概念词表以 `_bridge.json` 为唯一来源——该文件承载概念词表（中英双语关键词）及其到四库的映射，检索脚本读取此文件。
-- **不臆造 ID**：所有桥接出的 `Txxx` / `Sxxx` / `method_no` 均取自各库真实节点。
-- **未命中如实报告**：库内无匹配时明确说明"无匹配条目"，**禁止**凭记忆补写量表条目、理论内容或文献出处。
-- **教材锚点须核对**：桥接层只给出章节（`ch05`），具体小节编号 `§X.Y` 必须读取 `skills/bridge/references/textbook/ch01.md` … `ch12.md` 原文确认后方可标注，不得以章节关键词代替。
+- **词表为准**：概念词表以 `_bridge.json` 为唯一来源——该文件承载概念词表（中英双语关键词）及其到教材与量表的映射，检索脚本读取此文件。
+- **不臆造 ID**：所有桥接出的 `Sxxx` 均取自量表库真实节点；教材章节取自 ch01.md … ch12.md。
+- **未命中如实报告**：库内无匹配时明确说明"无匹配条目"，**禁止**凭记忆补写量表条目或文献出处。
+- **教材锚点须核对**：桥接层给出章级锚点（`ch06`）；节号（X.Y）须读取 `skills/bridge/references/textbook/chNN.md` 原文「### X.Y 节标题」确认后标注【出处：教材,第X章·Y节】，不得以关键词代替、不编造更细小节号。

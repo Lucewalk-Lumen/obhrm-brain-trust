@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Xing Bu
+Copyright (c) 2026 Xing Bu <buxing@gdufe.edu.cn>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,21 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+第三方内容与除外条款 (Third-party content and exclusions)
+--------------------------------------------------------------------------------
+
+本许可仅覆盖 obhrm-brain-trust 自身的内容编排。
+以下随包分发的内容不在本许可范围内，其权利不因本许可而转移：
+
+1. 教材《组织行为学精要：核心理论与管理应用》(D1)
+   位置：随包的教材正文与章节索引（第 1 章至第 12 章）
+   版权：© 北京科技大学乐在其中课题组（张剑、张娜主编）
+   状态：经授权收录 (included by permission)，引用须注明原著出处。
+
+2. 量表条目 (scale items)
+   位置：随包的量表条目
+   状态：受原量表版权约束，仅供学术研究引用与操作化参考；商用再分发须获原作者授权。
+
+本包未声明已取得上述内容的商用授权；商用再分发须另行取得权利人许可。
